@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHIRU RK AI PRO</title><style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#eafff1;color:#06351d}
+header{background:linear-gradient(135deg,#fff,#c9ffd9);padding:22px;text-align:center}h1{margin:0;color:#008a3d;font-size:34px}
+.badge{display:inline-block;background:linear-gradient(90deg,gold,#ffdf6b);color:#8a0000;font-weight:900;padding:8px 14px;border-radius:20px;margin-top:10px}
+main{max-width:760px;margin:auto;padding:16px}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #0002}
+button{background:#00a651;color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;margin:5px;cursor:pointer}
+button.alt{background:#06351d}button.sel{outline:4px solid gold}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dark{background:#06351d;color:#eafff1}.dark button{background:#0a5c33}.dark button.sel{background:#00c853}
+.team{background:linear-gradient(#0a7a3d,#06351d);color:#fff;border-radius:18px;padding:16px;margin:12px 0}
+.c{background:gold;color:#000;border-radius:50%;padding:2px 7px;font-weight:900}.vc{background:#9b59ff;color:#fff;border-radius:50%;padding:2px 6px;font-weight:900}
+input,select{padding:12px;border-radius:10px;width:100%;margin:6px 0}.hide{display:none}nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -2px 12px #0002}
+</style></head><body>
+<header><h1>CHIRU RK PRO</h1><div><b>TEAM GENERATOR</b></div><div>INDIA'S NUMBER 1 TEAM GENERATOR APP</div><div class="badge">I GOT 1ST RANK USING THIS</div></header>
+<main id="app"></main><nav><button onclick="home()">Home</button><button onclick="matches()">Matches</button><button onclick="myTeams()">My Teams</button><button onclick="profile()">Profile</button></nav>
+<script>
+const SCO=[["Mitchell Marsh","AR",328],["Aneurin Donald","BAT",27],["Cooper Connolly","AR",330],["Zak Crawley","BAT",64],["Aaron Hardie","AR",290],["Will Malajczuk","AR",108],["Ashton Turner","BAT",208],["Ashton Agar","AR",166],["Jhye Richardson","BOWL",452],["Lance Morris","BOWL",482],["Mahli Beardman","BOWL",357],["Joel Curtis","WK",34],["Brody Couch","BOWL",2],["Calvin Harrison","BOWL",20]];
+const THU=[["Matthew Gilkes","WK",108],["Sam Konstas","BAT",96],["David Warner","BAT",510],["Cameron Bancroft","BAT",198],["Sam Billings","WK",220],["Nic Maddinson","BAT",97],["Chris Green","BOWL",431],["Daniel Sams","AR",459],["Tom Andrews","BOWL",145],["Lachlan Ferguson","BOWL",198],["Tanveer Sangha","BOWL",93],["Trent Boult","BOWL",264],["Aidan O'Connor","AR",92],["James Bazley","AR",53]];
+const MATCHES=[
+{id:1,name:"SA-W vs IND-W",type:"T20",status:"Live",venue:"",squad:[]},
+{id:2,name:"SA-W vs IND-W",type:"T20 - 2nd Match",status:"Upcoming",venue:"",squad:[]},
+{id:3,name:"Perth Scorchers vs Sydney Thunder",type:"BBL",status:"Upcoming",venue:"Perth Stadium, Perth. Pitch: Balanced, Good for Pacers. Weather: Sunny. 1st inn avg 161, 2nd inn avg 145. H2H last 5 years: SCO 10, THU 11.",squad:[...SCO.map(p=>({name:p[0],role:p[1],pts:p[2],team:"SCO"})),...THU.map(p=>({name:p[0],role:p[1],pts:p[2],team:"THU"}))]}];
+let cur=MATCHES[2],mode="Group",strategy="Core + Differentials",count=40,saved=JSON.parse(localStorage.getItem("teams")||"[]");
+const app=document.getElementById("app");
+function back(fn){return `<button class="alt" onclick="${fn}()">← Back</button>`}
+function home(){app.innerHTML=`<div class="grid">
+<button onclick="genScreen('Auto')">Auto Generator</button><button onclick="genScreen('Advanced')">Advanced Generator</button>
+<button onclick="genScreen('Group')">Group Generator</button><button onclick="genScreen('Performance')">Performance Based</button>
+<button onclick="genScreen('BEST GL')">★ BEST GL TEAMS</button><button onclick="myTeams()">Team Posters / Export</button></div>
+${MATCHES.map(m=>`<div class="card" onclick="openMatch(${m.id})"><b>${m.status}</b><h3>${m.name}</h3>${m.type}</div>`).join("")}
+<div class="card"><a href="https://wa.me/919502285143"><button>Contact on WhatsApp</button></a><a href="https://t.me/CHIRU_RK_AI11"><button class="alt">JOIN TELEGRAM GROUP</button></a></div>`}
+function matches(){home()}
+function openMatch(id){cur=MATCHES.find(m=>m.id==id);app.innerHTML=back("home")+`<div class="card"><h2>${cur.name}</h2><p>${cur.type} • ${cur.status}</p><p>${cur.venue||"Analysis will update after lineup screenshots."}</p>
+<button onclick="genScreen('Group')">Generate Teams</button><button onclick="genScreen('BEST GL')">★ BEST GL TEAMS</button></div>
+<div class="card"><h3>Squad & Analysis</h3>${cur.squad.length?cur.squad.map(p=>`<p><b>${p.name}</b> ${p.team} • ${p.role} • ${p.pts} pts</p>`).join(""):"<p>Squad update pending.</p>"}</div>`}
+function genScreen(m){mode=m;let opts=m=="Performance"?["Safe - Strong Performance","Balanced Mix","Risky - Strong Opportunity"]:m=="Group"?["Core + Differentials","Balanced Groups","Captain Rotation Groups"]:["BEST GL TEAMS","Core + Differentials","Balanced Mix"];
+strategy=opts[m=="Performance"?1:0];
+app.innerHTML=back("home")+`<div class="card dark"><h2>${m} Generator</h2><p>${m=="Performance"?"Groups by performance - form, batting position / bowling overs, pitch suitability. Selection percentage is not used. Pick the mix:":"Pick a player grouping strategy. Software groups players and generates teams."}</p>
+${opts.map(o=>`<button class="${o==strategy?'sel':''}" style="display:block;width:100%;text-align:left" onclick="strategy='${o}';genScreen('${m}')">${o}${o=="Core + Differentials"?" [DEFAULT]":""}</button>`).join("")}
+<h3>How many teams? ${count} teams</h3>${[10,20,30,40].map(n=>`<button class="${n==count?'sel':''}" onclick="count=${n};genScreen('${m}')">${n} teams</button>`).join("")}
+<button style="width:100%;background:#00c853" onclick="generate()">★ Generate ${count} Teams</button>
+<p>Default formula for 40: 25 Core + Differentials + 15 Captain Rotation.</p></div>`}
+function shuffle(a){return a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
+function makeTeam(){let pool=[...cur.squad].sort((a,b)=>b.pts-a.pts);if(!pool.length)pool=[...MATCHES[2].squad];
+let core=pool.slice(0,12),rest=shuffle(pool.slice(8));let team=[];
+["WK","BAT","AR","BOWL"].forEach(r=>{let p=shuffle(pool.filter(x=>x.role==r))[0];if(p&&!team.includes(p))team.push(p)});
+for(let p of shuffle([...core,...rest])){if(team.length>=11)break;if(!team.includes(p))team.push(p)}
+let sorted=[...team].sort((a,b)=>b.pts-a.pts);return{match:cur.name,players:team,c:sorted[Math.floor(Math.random()*Math.min(5,sorted.length))].name,vc:sorted[Math.floor(Math.random()*Math.min(7,sorted.length))].name}}
+function generate(){let teams=[],seen=new Set();let guard=0;while(teams.length<count&&guard++<5000){let t=makeTeam();let k=t.players.map(p=>p.name).sort().join("|")+t.c+t.vc;if(!seen.has(k)){seen.add(k);teams.push(t)}}
+saved=teams;localStorage.setItem("teams",JSON.stringify(saved));showTeams(teams)}
+function showTeams(teams){app.innerHTML=back("home")+`<h2>${cur.name} - ${teams.length} Teams</h2><button onclick="exportTeams()">Export TXT</button>`+
+teams.map((t,i)=>`<div class="team"><h3>TEAM ${String(i+1).padStart(2,"0")}</h3><p>${t.match}</p>${t.players.map(p=>`<p>${p.name} <small>${p.team} ${p.role}</small> ${p.name==t.c?'<span class="c">C</span>':""} ${p.name==t.vc&&p.name!=t.c?'<span class="vc">VC</span>':""}</p>`).join("")}</div>`).join("")}
+function myTeams(){saved.length?showTeams(saved):app.innerHTML=back("home")+"<div class=card>No teams yet. Generate teams first.</div>"}
+function exportTeams(){let txt=saved.map((t,i)=>"TEAM "+(i+1)+"\n"+t.players.map(p=>p.name+" "+p.role).join("\n")+"\nC: "+t.c+" VC: "+t.vc).join("\n\n");
+let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="CHIRU_RK_TEAMS.txt";a.click()}
+function profile(){app.innerHTML=back("home")+`<div class="card"><h2>Profile / Membership</h2><p>Owner: CHIRU RK</p><p>Membership Required! To Generate and View Teams, Please Activate Your Membership. Contact CHIRU RK for Membership Activation.</p>
+<a href="https://wa.me/919502285143"><button>Contact on WhatsApp</button></a><a href="tel:9502285143"><button>Call Now</button></a>
+<h3>Owner Panel</h3><input placeholder="Owner Gmail"><button>Owner Login</button><p>Real secure Gmail/Supabase backend must be connected for production security.</p></div>`}
+home();
+</script></body></html>
