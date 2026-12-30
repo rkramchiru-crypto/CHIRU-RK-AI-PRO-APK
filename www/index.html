@@ -1,15 +1,16 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CHIRU RK AI PRO</title><style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#eafff1;color:#06351d}
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#eafff1;color:#06351d;padding-bottom:80px}
 header{background:linear-gradient(135deg,#fff,#c9ffd9);padding:22px;text-align:center}h1{margin:0;color:#008a3d;font-size:34px}
 .badge{display:inline-block;background:linear-gradient(90deg,gold,#ffdf6b);color:#8a0000;font-weight:900;padding:8px 14px;border-radius:20px;margin-top:10px}
 main{max-width:760px;margin:auto;padding:16px}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #0002}
 button{background:#00a651;color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;margin:5px;cursor:pointer}
-button.alt{background:#06351d}button.sel{outline:4px solid gold}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.alt{background:#06351d}button.red{background:#c62828}button.sel{outline:4px solid gold}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dark{background:#06351d;color:#eafff1}.dark button{background:#0a5c33}.dark button.sel{background:#00c853}
 .team{background:linear-gradient(#0a7a3d,#06351d);color:#fff;border-radius:18px;padding:16px;margin:12px 0}
 .c{background:gold;color:#000;border-radius:50%;padding:2px 7px;font-weight:900}.vc{background:#9b59ff;color:#fff;border-radius:50%;padding:2px 6px;font-weight:900}
-input,select{padding:12px;border-radius:10px;width:100%;margin:6px 0}.hide{display:none}nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -2px 12px #0002}
+input,select{padding:12px;border-radius:10px;width:100%;margin:6px 0;border:1px solid #bbb}nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -2px 12px #0002}
+.lock{text-align:center}.lock h2{color:#c62828}.member{border:1px solid #c9ffd9;border-radius:12px;padding:10px;margin:8px 0}
 </style></head><body>
 <header><h1>CHIRU RK PRO</h1><div><b>TEAM GENERATOR</b></div><div>INDIA'S NUMBER 1 TEAM GENERATOR APP</div><div class="badge">I GOT 1ST RANK USING THIS</div></header>
 <main id="app"></main><nav><button onclick="home()">Home</button><button onclick="matches()">Matches</button><button onclick="myTeams()">My Teams</button><button onclick="profile()">Profile</button></nav>
@@ -22,6 +23,57 @@ const MATCHES=[
 {id:3,name:"Perth Scorchers vs Sydney Thunder",type:"BBL",status:"Upcoming",venue:"Perth Stadium, Perth. Pitch: Balanced, Good for Pacers. Weather: Sunny. 1st inn avg 161, 2nd inn avg 145. H2H last 5 years: SCO 10, THU 11.",squad:[...SCO.map(p=>({name:p[0],role:p[1],pts:p[2],team:"SCO"})),...THU.map(p=>({name:p[0],role:p[1],pts:p[2],team:"THU"}))]}];
 let cur=MATCHES[2],mode="Group",strategy="Core + Differentials",count=40,saved=JSON.parse(localStorage.getItem("teams")||"[]");
 const app=document.getElementById("app");
+/* ===== LOGIN + MEMBERSHIP (added, generator untouched) ===== */
+function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return "h"+h}
+let members=JSON.parse(localStorage.getItem("members")||"[]");
+let session=JSON.parse(localStorage.getItem("session")||"null");
+function saveMembers(){localStorage.setItem("members",JSON.stringify(members))}
+function setSession(s){session=s;localStorage.setItem("session",JSON.stringify(s))}
+function myMember(){return session&&session.role=="member"?members.find(m=>m.mobile==session.mobile):null}
+function isPremium(){if(session&&session.role=="owner")return true;let m=myMember();return !!(m&&m.active&&Date.now()<m.expiry)}
+function lockScreen(){app.innerHTML=back("home")+`<div class="card lock"><h2>🔒 MEMBERSHIP REQUIRED</h2>
+<p><b>To Generate and View Teams, Please Activate Your Membership.</b></p>
+<p>Contact CHIRU RK for Membership Activation.</p>
+<a href="https://wa.me/919502285143"><button>Contact on WhatsApp</button></a>
+<a href="tel:9502285143"><button class="alt">Call Now</button></a>
+<button onclick="profile()">Member Login</button></div>`}
+function memberLogin(){let mob=document.getElementById("mob").value.trim(),pin=document.getElementById("pin").value.trim();
+let m=members.find(x=>x.mobile==mob);
+if(!m||m.pinHash!=hash(pin)){alert("Wrong Mobile Number or PIN");return}
+if(!m.active){alert("Membership Deactivated. Contact CHIRU RK.");return}
+if(Date.now()>=m.expiry){alert("Membership Expired. Please Renew.");return}
+setSession({role:"member",mobile:mob});alert("Login Success");home()}
+function ownerLogin(){let g=document.getElementById("ogmail").value.trim().toLowerCase(),p=document.getElementById("opin").value.trim();
+let savedOwner=JSON.parse(localStorage.getItem("owner")||"null");
+if(!savedOwner){if(!g||p.length<4){alert("Enter Owner Gmail and 4+ digit PIN");return}
+localStorage.setItem("owner",JSON.stringify({gmail:g,pinHash:hash(p)}));setSession({role:"owner"});alert("Owner Setup Done");ownerPanel();return}
+if(g==savedOwner.gmail&&hash(p)==savedOwner.pinHash){setSession({role:"owner"});ownerPanel()}else alert("Wrong Owner Gmail or PIN")}
+function logout(){setSession(null);home()}
+function addMember(){let mob=document.getElementById("nmob").value.trim(),pin=document.getElementById("npin").value.trim(),days=+document.getElementById("ndays").value;
+if(mob.length<10||pin.length<4){alert("Enter 10 digit Mobile and 4+ digit PIN");return}
+let m=members.find(x=>x.mobile==mob);
+if(m){m.pinHash=hash(pin);m.active=true;m.expiry=Math.max(Date.now(),m.expiry)+days*864e5}
+else members.push({mobile:mob,pinHash:hash(pin),active:true,expiry:Date.now()+days*864e5,plan:days});
+saveMembers();alert("Member Activated: "+mob);ownerPanel()}
+function toggleMember(mob){let m=members.find(x=>x.mobile==mob);m.active=!m.active;saveMembers();ownerPanel()}
+function renewMember(mob){let m=members.find(x=>x.mobile==mob);let d=+prompt("Renew days: 30 / 60 / 90","30");if(!d)return;
+m.expiry=Math.max(Date.now(),m.expiry)+d*864e5;m.active=true;saveMembers();ownerPanel()}
+function resetPin(mob){let p=prompt("New PIN for "+mob);if(!p||p.length<4){alert("PIN minimum 4 digits");return}
+members.find(x=>x.mobile==mob).pinHash=hash(p);saveMembers();alert("PIN Reset Done for "+mob)}
+function ownerPanel(){if(!session||session.role!="owner"){profile();return}
+app.innerHTML=back("home")+`<div class="card"><h2>👑 OWNER PANEL</h2><p>Owner: CHIRU RK</p>
+<h3>Add / Activate Member</h3>
+<input id="nmob" placeholder="Member Mobile Number" inputmode="numeric">
+<input id="npin" placeholder="Member PIN (4+ digits)" inputmode="numeric">
+<select id="ndays"><option value="30">30 Days Plan</option><option value="60">60 Days Plan</option><option value="90">90 Days Plan</option></select>
+<button style="width:100%" onclick="addMember()">Activate Member</button>
+<h3>Members (${members.length})</h3>
+${members.length?members.map(m=>`<div class="member"><b>${m.mobile}</b><br>Status: ${m.active&&Date.now()<m.expiry?"✅ Active":"❌ Inactive / Expired"}<br>Expiry: ${new Date(m.expiry).toLocaleDateString("en-IN")}<br>
+<button onclick="toggleMember('${m.mobile}')">${m.active?"Deactivate":"Activate"}</button>
+<button class="alt" onclick="renewMember('${m.mobile}')">Renew</button>
+<button class="alt" onclick="resetPin('${m.mobile}')">Reset PIN</button></div>`).join(""):"<p>No members yet.</p>"}
+<button class="red" onclick="logout()">Owner Logout</button></div>`}
+/* ===== EXISTING APP (unchanged logic) ===== */
 function back(fn){return `<button class="alt" onclick="${fn}()">← Back</button>`}
 function home(){app.innerHTML=`<div class="grid">
 <button onclick="genScreen('Auto')">Auto Generator</button><button onclick="genScreen('Advanced')">Advanced Generator</button>
@@ -33,7 +85,7 @@ function matches(){home()}
 function openMatch(id){cur=MATCHES.find(m=>m.id==id);app.innerHTML=back("home")+`<div class="card"><h2>${cur.name}</h2><p>${cur.type} • ${cur.status}</p><p>${cur.venue||"Analysis will update after lineup screenshots."}</p>
 <button onclick="genScreen('Group')">Generate Teams</button><button onclick="genScreen('BEST GL')">★ BEST GL TEAMS</button></div>
 <div class="card"><h3>Squad & Analysis</h3>${cur.squad.length?cur.squad.map(p=>`<p><b>${p.name}</b> ${p.team} • ${p.role} • ${p.pts} pts</p>`).join(""):"<p>Squad update pending.</p>"}</div>`}
-function genScreen(m){mode=m;let opts=m=="Performance"?["Safe - Strong Performance","Balanced Mix","Risky - Strong Opportunity"]:m=="Group"?["Core + Differentials","Balanced Groups","Captain Rotation Groups"]:["BEST GL TEAMS","Core + Differentials","Balanced Mix"];
+function genScreen(m){if(!isPremium()){lockScreen();return}mode=m;let opts=m=="Performance"?["Safe - Strong Performance","Balanced Mix","Risky - Strong Opportunity"]:m=="Group"?["Core + Differentials","Balanced Groups","Captain Rotation Groups"]:["BEST GL TEAMS","Core + Differentials","Balanced Mix"];
 strategy=opts[m=="Performance"?1:0];
 app.innerHTML=back("home")+`<div class="card dark"><h2>${m} Generator</h2><p>${m=="Performance"?"Groups by performance - form, batting position / bowling overs, pitch suitability. Selection percentage is not used. Pick the mix:":"Pick a player grouping strategy. Software groups players and generates teams."}</p>
 ${opts.map(o=>`<button class="${o==strategy?'sel':''}" style="display:block;width:100%;text-align:left" onclick="strategy='${o}';genScreen('${m}')">${o}${o=="Core + Differentials"?" [DEFAULT]":""}</button>`).join("")}
@@ -46,15 +98,22 @@ let core=pool.slice(0,12),rest=shuffle(pool.slice(8));let team=[];
 ["WK","BAT","AR","BOWL"].forEach(r=>{let p=shuffle(pool.filter(x=>x.role==r))[0];if(p&&!team.includes(p))team.push(p)});
 for(let p of shuffle([...core,...rest])){if(team.length>=11)break;if(!team.includes(p))team.push(p)}
 let sorted=[...team].sort((a,b)=>b.pts-a.pts);return{match:cur.name,players:team,c:sorted[Math.floor(Math.random()*Math.min(5,sorted.length))].name,vc:sorted[Math.floor(Math.random()*Math.min(7,sorted.length))].name}}
-function generate(){let teams=[],seen=new Set();let guard=0;while(teams.length<count&&guard++<5000){let t=makeTeam();let k=t.players.map(p=>p.name).sort().join("|")+t.c+t.vc;if(!seen.has(k)){seen.add(k);teams.push(t)}}
+function generate(){if(!isPremium()){lockScreen();return}let teams=[],seen=new Set();let guard=0;while(teams.length<count&&guard++<5000){let t=makeTeam();let k=t.players.map(p=>p.name).sort().join("|")+t.c+t.vc;if(!seen.has(k)){seen.add(k);teams.push(t)}}
 saved=teams;localStorage.setItem("teams",JSON.stringify(saved));showTeams(teams)}
-function showTeams(teams){app.innerHTML=back("home")+`<h2>${cur.name} - ${teams.length} Teams</h2><button onclick="exportTeams()">Export TXT</button>`+
+function showTeams(teams){if(!isPremium()){lockScreen();return}app.innerHTML=back("home")+`<h2>${cur.name} - ${teams.length} Teams</h2><button onclick="exportTeams()">Export TXT</button>`+
 teams.map((t,i)=>`<div class="team"><h3>TEAM ${String(i+1).padStart(2,"0")}</h3><p>${t.match}</p>${t.players.map(p=>`<p>${p.name} <small>${p.team} ${p.role}</small> ${p.name==t.c?'<span class="c">C</span>':""} ${p.name==t.vc&&p.name!=t.c?'<span class="vc">VC</span>':""}</p>`).join("")}</div>`).join("")}
-function myTeams(){saved.length?showTeams(saved):app.innerHTML=back("home")+"<div class=card>No teams yet. Generate teams first.</div>"}
-function exportTeams(){let txt=saved.map((t,i)=>"TEAM "+(i+1)+"\n"+t.players.map(p=>p.name+" "+p.role).join("\n")+"\nC: "+t.c+" VC: "+t.vc).join("\n\n");
+function myTeams(){if(!isPremium()){lockScreen();return}saved.length?showTeams(saved):app.innerHTML=back("home")+"<div class=card>No teams yet. Generate teams first.</div>"}
+function exportTeams(){if(!isPremium()){lockScreen();return}let txt=saved.map((t,i)=>"TEAM "+(i+1)+"\n"+t.players.map(p=>p.name+" "+p.role).join("\n")+"\nC: "+t.c+" VC: "+t.vc).join("\n\n");
 let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="CHIRU_RK_TEAMS.txt";a.click()}
-function profile(){app.innerHTML=back("home")+`<div class="card"><h2>Profile / Membership</h2><p>Owner: CHIRU RK</p><p>Membership Required! To Generate and View Teams, Please Activate Your Membership. Contact CHIRU RK for Membership Activation.</p>
+function profile(){let m=myMember();
+app.innerHTML=back("home")+`<div class="card"><h2>Profile / Membership</h2><p>Owner: CHIRU RK</p>
+${session&&session.role=="owner"?`<p>✅ Owner Login Active</p><button onclick="ownerPanel()">Open Owner Panel</button><button class="red" onclick="logout()">Logout</button>`:
+m?`<p>✅ Member: ${m.mobile}</p><p>Expiry: ${new Date(m.expiry).toLocaleDateString("en-IN")}</p><button class="red" onclick="logout()">Logout</button>`:
+`<p>Membership Required! To Generate and View Teams, Please Activate Your Membership. Contact CHIRU RK for Membership Activation.</p>
 <a href="https://wa.me/919502285143"><button>Contact on WhatsApp</button></a><a href="tel:9502285143"><button>Call Now</button></a>
-<h3>Owner Panel</h3><input placeholder="Owner Gmail"><button>Owner Login</button><p>Real secure Gmail/Supabase backend must be connected for production security.</p></div>`}
+<h3>Member Login</h3><input id="mob" placeholder="Mobile Number" inputmode="numeric"><input id="pin" placeholder="PIN" type="password" inputmode="numeric">
+<button style="width:100%" onclick="memberLogin()">Member Login</button>`}
+<h3>Owner Login</h3><input id="ogmail" placeholder="Owner Gmail"><input id="opin" placeholder="Owner PIN" type="password" inputmode="numeric">
+<button class="alt" style="width:100%" onclick="ownerLogin()">Owner Login</button></div>`}
 home();
 </script></body></html>
