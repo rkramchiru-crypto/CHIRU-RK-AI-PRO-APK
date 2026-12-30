@@ -25,9 +25,14 @@ let cur=MATCHES[2],mode="Group",strategy="Core + Differentials",count=40,saved=J
 const app=document.getElementById("app");
 /* ===== LOGIN + MEMBERSHIP (added, generator untouched) ===== */
 function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return "h"+h}
-let members=JSON.parse(localStorage.getItem("members")||"[]");
+let members=[];
+const SB_URL="https://ubcepviciuvumkyzrtly.supabase.co";
+const SB_KEY="sb_publishable_7qSTqaQ1sbXcZD2X_KL41Q_GBBVwFch";
+async function sb(path,opt={}){let r=await fetch(SB_URL+"/rest/v1/chiru_pro_members"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation",...(opt.headers||{})}});if(!r.ok)throw new Error(await r.text());let t=await r.text();return t?JSON.parse(t):[]}
+async function loadMembers(){try{let rows=await sb("?select=*&order=created_at.asc");members=rows.map(r=>({mobile:r.mobile,pinHash:r.pin,active:r.active,expiry:new Date(r.expiry).getTime(),plan:r.plan_days}))}catch(e){console.log(e)}return members}
+loadMembers();
 let session=JSON.parse(localStorage.getItem("session")||"null");
-function saveMembers(){localStorage.setItem("members",JSON.stringify(members))}
+function saveMembers(){}
 function setSession(s){session=s;localStorage.setItem("session",JSON.stringify(s))}
 function myMember(){return session&&session.role=="member"?members.find(m=>m.mobile==session.mobile):null}
 function isPremium(){if(session&&session.role=="owner")return true;let m=myMember();return !!(m&&m.active&&Date.now()<m.expiry)}
@@ -37,7 +42,7 @@ function lockScreen(){app.innerHTML=back("home")+`<div class="card lock"><h2>�
 <a href="https://wa.me/919502285143"><button>Contact on WhatsApp</button></a>
 <a href="tel:9502285143"><button class="alt">Call Now</button></a>
 <button onclick="profile()">Member Login</button></div>`}
-function memberLogin(){let mob=document.getElementById("mob").value.trim(),pin=document.getElementById("pin").value.trim();
+async function memberLogin(){await loadMembers();let mob=document.getElementById("mob").value.trim(),pin=document.getElementById("pin").value.trim();
 let m=members.find(x=>x.mobile==mob);
 if(!m||m.pinHash!=hash(pin)){alert("Wrong Mobile Number or PIN");return}
 if(!m.active){alert("Membership Deactivated. Contact CHIRU RK.");return}
@@ -49,18 +54,17 @@ if(!savedOwner){if(!g||p.length<4){alert("Enter Owner Gmail and 4+ digit PIN");r
 localStorage.setItem("owner",JSON.stringify({gmail:g,pinHash:hash(p)}));setSession({role:"owner"});alert("Owner Setup Done");ownerPanel();return}
 if(g==savedOwner.gmail&&hash(p)==savedOwner.pinHash){setSession({role:"owner"});ownerPanel()}else alert("Wrong Owner Gmail or PIN")}
 function logout(){setSession(null);home()}
-function addMember(){let mob=document.getElementById("nmob").value.trim(),pin=document.getElementById("npin").value.trim(),days=+document.getElementById("ndays").value;
+async function addMember(){let mob=document.getElementById("nmob").value.trim(),pin=document.getElementById("npin").value.trim(),days=+document.getElementById("ndays").value;
 if(mob.length<10||pin.length<4){alert("Enter 10 digit Mobile and 4+ digit PIN");return}
-let m=members.find(x=>x.mobile==mob);
-if(m){m.pinHash=hash(pin);m.active=true;m.expiry=Math.max(Date.now(),m.expiry)+days*864e5}
-else members.push({mobile:mob,pinHash:hash(pin),active:true,expiry:Date.now()+days*864e5,plan:days});
-saveMembers();alert("Member Activated: "+mob);ownerPanel()}
-function toggleMember(mob){let m=members.find(x=>x.mobile==mob);m.active=!m.active;saveMembers();ownerPanel()}
-function renewMember(mob){let m=members.find(x=>x.mobile==mob);let d=+prompt("Renew days: 30 / 60 / 90","30");if(!d)return;
-m.expiry=Math.max(Date.now(),m.expiry)+d*864e5;m.active=true;saveMembers();ownerPanel()}
-function resetPin(mob){let p=prompt("New PIN for "+mob);if(!p||p.length<4){alert("PIN minimum 4 digits");return}
-members.find(x=>x.mobile==mob).pinHash=hash(p);saveMembers();alert("PIN Reset Done for "+mob)}
-function ownerPanel(){if(!session||session.role!="owner"){profile();return}
+await loadMembers();let m=members.find(x=>x.mobile==mob);
+let expiry=new Date(Math.max(Date.now(),m?m.expiry:0)+days*864e5).toISOString();
+try{await sb("?on_conflict=mobile",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({mobile:mob,pin:hash(pin),active:true,expiry:expiry,plan_days:days,updated_at:new Date().toISOString()})});await loadMembers();alert("Member Activated: "+mob);ownerPanel()}catch(e){alert("Activation Failed. Internet check cheyyandi.")}}
+async function toggleMember(mob){let m=members.find(x=>x.mobile==mob);try{await sb("?mobile=eq."+mob,{method:"PATCH",body:JSON.stringify({active:!m.active,updated_at:new Date().toISOString()})});await loadMembers();ownerPanel()}catch(e){alert("Failed. Internet check.")}}
+async function renewMember(mob){let m=members.find(x=>x.mobile==mob);let d=+prompt("Renew days: 30 / 60 / 90","30");if(!d)return;
+try{await sb("?mobile=eq."+mob,{method:"PATCH",body:JSON.stringify({active:true,plan_days:d,expiry:new Date(Math.max(Date.now(),m.expiry)+d*864e5).toISOString(),updated_at:new Date().toISOString()})});await loadMembers();ownerPanel()}catch(e){alert("Failed. Internet check.")}}
+async function resetPin(mob){let p=prompt("New PIN for "+mob);if(!p||p.length<4){alert("PIN minimum 4 digits");return}
+try{await sb("?mobile=eq."+mob,{method:"PATCH",body:JSON.stringify({pin:hash(p),updated_at:new Date().toISOString()})});await loadMembers();alert("PIN Reset Done for "+mob);ownerPanel()}catch(e){alert("Failed. Internet check.")}}
+async function ownerPanel(){if(!session||session.role!="owner"){profile();return}await loadMembers();
 app.innerHTML=back("home")+`<div class="card"><h2>👑 OWNER PANEL</h2><p>Owner: CHIRU RK</p>
 <h3>Add / Activate Member</h3>
 <input id="nmob" placeholder="Member Mobile Number" inputmode="numeric">
@@ -105,7 +109,7 @@ teams.map((t,i)=>`<div class="team"><h3>TEAM ${String(i+1).padStart(2,"0")}</h3>
 function myTeams(){if(!isPremium()){lockScreen();return}saved.length?showTeams(saved):app.innerHTML=back("home")+"<div class=card>No teams yet. Generate teams first.</div>"}
 function exportTeams(){if(!isPremium()){lockScreen();return}let txt=saved.map((t,i)=>"TEAM "+(i+1)+"\n"+t.players.map(p=>p.name+" "+p.role).join("\n")+"\nC: "+t.c+" VC: "+t.vc).join("\n\n");
 let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="CHIRU_RK_TEAMS.txt";a.click()}
-function profile(){let m=myMember();
+async function profile(){await loadMembers();let m=myMember();
 app.innerHTML=back("home")+`<div class="card"><h2>Profile / Membership</h2><p>Owner: CHIRU RK</p>
 ${session&&session.role=="owner"?`<p>✅ Owner Login Active</p><button onclick="ownerPanel()">Open Owner Panel</button><button class="red" onclick="logout()">Logout</button>`:
 m?`<p>✅ Member: ${m.mobile}</p><p>Expiry: ${new Date(m.expiry).toLocaleDateString("en-IN")}</p><button class="red" onclick="logout()">Logout</button>`:
