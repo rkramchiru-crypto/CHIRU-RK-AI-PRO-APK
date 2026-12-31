@@ -1,5 +1,9 @@
 {
   "appId": "com.chirurk.aipro",
   "appName": "CHIRU RK AI PRO",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://www.meta.ai/share/a/b16a31b7-7ae7-41e2-ae01-26ee9b73f936",
+    "cleartext": false
+  }
 }
